@@ -16,6 +16,14 @@ interface WalineComment {
 	url?: string;
 	avatar?: string;
 	createdAt?: string;
+	type?: string;
+}
+
+// 最新评论只展示访客：滤掉站长本人与澜澜（AI 小助手）的评论。
+// 管理员评论另带 type=administrator，一并兜底。
+const EXCLUDED_NICKS = new Set(["澜澜", "zhz-ai", "zhz"]);
+function isOwnComment(c: WalineComment): boolean {
+	return EXCLUDED_NICKS.has((c.nick || "").trim()) || c.type === "administrator";
 }
 
 interface Props {
@@ -30,8 +38,8 @@ let comments: WalineComment[] = $state([]);
 let loading = $state(true);
 let error = $state(false);
 
-// 本地缓存 2 分钟，避免频繁请求
-const CACHE_KEY = "lanerc-recent-comments-waline";
+// 本地缓存 2 分钟，避免频繁请求（v2 起缓存的是过滤后的访客评论）
+const CACHE_KEY = "lanerc-recent-comments-waline-v2";
 const CACHE_TTL = 2 * 60 * 1000;
 
 function getCache(): WalineComment[] | null {
@@ -129,10 +137,12 @@ async function load() {
 	}
 
 	try {
-		const apiUrl = `${server.replace(/\/$/, "")}/api/comment?type=recent&count=${limit}`;
+		// 多拉 4 倍再过滤，避免滤掉站长与澜澜后条数不足
+		const fetchCount = Math.min(limit * 4, 40);
+		const apiUrl = `${server.replace(/\/$/, "")}/api/comment?type=recent&count=${fetchCount}`;
 		const json = await fetchWithDedup<{ errno: number; data?: WalineComment[] }>(apiUrl);
 		const list: WalineComment[] = Array.isArray(json?.data) ? json.data : [];
-		comments = await applyDefaultAvatars(list.slice(0, limit));
+		comments = await applyDefaultAvatars(list.filter((c) => !isOwnComment(c)).slice(0, limit));
 		setCache(comments);
 	} catch {
 		error = true;

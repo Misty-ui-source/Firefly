@@ -1937,6 +1937,11 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 			});
 		};
 
+		// 最新评论只展示访客：滤掉站长本人与澜澜（AI 小助手）的评论，管理员标记兜底
+		const EXCLUDED_COMMENT_NICKS = new Set(["澜澜", "zhz-ai", "zhz"]);
+		const isExcludedRecentComment = (record, nick) =>
+			EXCLUDED_COMMENT_NICKS.has(nick) || record?.type === "administrator";
+
 		const renderRecentComments = (root, payload) => {
 			const list = root.querySelector("[data-comments-list]");
 			const status = root.querySelector("[data-comments-status]");
@@ -1956,6 +1961,7 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 					return { record, nick, text, insertedAt, page, commentHref, isAi: nick === "小爱客服" };
 				})
 				.filter(({ text }) => Boolean(text))
+				.filter(({ record, nick }) => !isExcludedRecentComment(record, nick))
 					.slice(0, 8);
 
 			if (!comments.length) {
@@ -2040,7 +2046,7 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 				try {
 					const url = new URL(`${serverURL}/api/comment`);
 					url.searchParams.set("type", "recent");
-					url.searchParams.set("count", "8");
+					url.searchParams.set("count", "24");
 					url.searchParams.set("lang", "zh-CN");
 					const payload = await fetchJson(url.toString(), {
 						headers: { Accept: "application/json" },
