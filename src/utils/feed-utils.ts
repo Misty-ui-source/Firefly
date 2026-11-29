@@ -144,7 +144,7 @@ export async function renderFeedEntries(
 /**
  * 把动态正文压成一句纯文本摘要：剥掉 Markdown 记号与图片，折叠空白后截断。
  */
-function dynamicExcerpt(body: string): string {
+export function dynamicExcerpt(body: string): string {
 	const text = body
 		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
 		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")

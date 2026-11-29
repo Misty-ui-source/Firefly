@@ -2,12 +2,39 @@
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@utils/content-utils";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import { dynamicExcerpt } from "@utils/feed-utils";
 import { Icon } from "astro-icon/components";
+import { getCollection } from "astro:content";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 
 const posts = await getSortedPosts();
-const recentPosts = posts.slice(0, 6);
+// 与订阅源同口径：开了「进主 RSS」（rss: true）的动态按日期混进这个列表
+const flaggedDynamics = (await getCollection("dynamic")).filter(
+	(entry) => entry.data.rss,
+);
+type RecentItem = {
+	title: string;
+	description: string;
+	published: Date;
+	link: string;
+};
+const recentItems: RecentItem[] = [
+	...posts.map((post) => ({
+		title: post.data.title,
+		description: post.data.description || "",
+		published: post.data.published,
+		link: `/posts/${post.id}/`,
+	})),
+	...flaggedDynamics.map((entry) => ({
+		title: `动态：${entry.id}`,
+		description: dynamicExcerpt(entry.body ?? ""),
+		published: entry.data.published,
+		link: `/dynamic/${entry.id}/`,
+	})),
+]
+	.sort((a, b) => b.published.getTime() - a.published.getTime())
+	.slice(0, 6);
 ---
 
 <MainGridLayout title={i18n(I18nKey.rss)} description={i18n(I18nKey.rssDescription)}>
@@ -61,21 +88,21 @@ const recentPosts = posts.slice(0, 6);
                 {i18n(I18nKey.rssLatestPosts)}
             </h2>
             <div class="space-y-4">
-                {recentPosts.map((post) => (
+                {recentItems.map((item) => (
                     <article class="bg-(--card-bg) rounded-xl p-4 border border-(--line-divider) hover:border-(--primary) transition-all duration-300">
                         <h3 class="text-lg font-semibold text-90 mb-2 hover:text-(--primary) transition-colors">
-                            <a href={`/posts/${post.id}/`} class="hover:underline">
-                                {post.data.title}
+                            <a href={item.link} class="hover:underline">
+                                {item.title}
                             </a>
                         </h3>
-                        {post.data.description && (
+                        {item.description && (
                             <p class="text-75 mb-3 line-clamp-2">
-                                {post.data.description}
+                                {item.description}
                             </p>
                         )}
                         <div class="flex items-center gap-4 text-sm text-60">
-                            <time datetime={post.data.published.toISOString()} class="text-75">
-                                {formatDateToYYYYMMDD(post.data.published)}
+                            <time datetime={item.published.toISOString()} class="text-75">
+                                {formatDateToYYYYMMDD(item.published)}
                             </time>
                         </div>
                     </article>
