@@ -272,6 +272,16 @@ export const friendsConfig: FriendLink[] = [
 		enabled: true,
 		rss: "https://xiau.net/feed/",
 	},
+	{
+		title: "zuige's blog",
+		imgurl: "https://blog.zuiges.com/img/avatar.jpg",
+		desc: "软件开发 · 玩机折腾 · 技术随手记",
+		siteurl: "https://blog.zuiges.com",
+		tags: ["Blog"],
+		weight: 0,
+		enabled: true,
+		rss: "https://blog.zuiges.com/atom.xml",
+	},
 ];
 
 // 获取启用的友链并进行排序
