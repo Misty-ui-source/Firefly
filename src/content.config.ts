@@ -41,6 +41,7 @@ type PostData = {
 type DynamicData = {
 	published: Date;
 	pinned: boolean;
+	rss: boolean;
 	location: string;
 };
 
@@ -139,6 +140,7 @@ const dynamicCollection: ContentCollection<DynamicData> = defineCollection({
 	schema: z.object({
 		published: z.date(),
 		pinned: z.boolean().optional().default(false),
+		rss: z.boolean().optional().default(false),
 		location: z.string().optional().default(""),
 	}),
 });

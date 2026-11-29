@@ -3542,7 +3542,7 @@ routes.edit = async (arg) => {
       fm = { published: nowISO().slice(0, 10), draft: 'false' };
       if (col.mode === 'file' && col.newFileName) {
         filePath = `${col.path}/${col.newFileName()}`;
-        if (key === 'dynamic') fm = { published: nowISO(), pinned: 'false' };
+        if (key === 'dynamic') fm = { published: nowISO(), pinned: 'false', rss: 'false' };
         else if (key === 'diary') fm = { published: nowISO(), pinned: 'false', draft: 'false' };
       }
     } else if (col.mode === 'dir') {
@@ -3624,6 +3624,7 @@ routes.edit = async (arg) => {
     </div>
     <div class="field"><label>选项</label><div class="pills">
       ${pill('pinned', '📌 置顶', isTrue(fm.pinned))}
+      ${pill('rss', '📡 进主 RSS', isTrue(fm.rss))}
       <button class="btn btn-small" id="btn-ai-tag" type="button">📰 插入【Muse AI 发布】</button>
     </div></div>
     <p class="hint">💡 动态支持 Markdown；配图点下方「🖼 插入图片」上传，R2 目录已自动填好今天的日期。<span class="meta">· 本模块内容存于私有仓</span></p>`;

@@ -13,7 +13,7 @@ import sanitizeHtml from "sanitize-html";
  * 归一化后的 feed 条目，供 RSS 与 Atom 共用。
  */
 export type FeedEntry = {
-	post: CollectionEntry<"posts">;
+	post: CollectionEntry<"posts"> | CollectionEntry<"dynamic">;
 	title: string;
 	/** BASE_URL 感知的相对路径，如 "/posts/foo/" */
 	link: string;
@@ -142,6 +142,66 @@ export async function renderFeedEntries(
 }
 
 /**
+ * 把动态正文压成一句纯文本摘要：剥掉 Markdown 记号与图片，折叠空白后截断。
+ */
+function dynamicExcerpt(body: string): string {
+	const text = body
+		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+		.replace(/[#>*`_~|-]/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+	return text.length > 120 ? `${text.slice(0, 120)}…` : text;
+}
+
+/**
+ * 渲染被站长逐条勾选（rss: true）的动态为 feed 条目，与文章条目同形。
+ *
+ * 动态没有标题，标题统一用「动态：日期」——日期取文件名（即条目 id，
+ * 与动态页地址同源，站长按本地日期命名），不从 published 反推，避免时区错位。
+ * 动态无密码概念，正文渲染管线与文章一致。
+ */
+export async function renderDynamicFeedEntries(
+	dynamics: CollectionEntry<"dynamic">[],
+	opts: { includeContent?: boolean } = {},
+): Promise<FeedEntry[]> {
+	const { includeContent = true } = opts;
+	const renderers = await loadRenderers([
+		getMDXRenderer(),
+		getSvelteRenderer(),
+	]);
+	const container = await AstroContainer.create({ renderers });
+	const entries: FeedEntry[] = [];
+	for (const entry of dynamics) {
+		const base: Omit<FeedEntry, "content" | "isPasswordProtected"> = {
+			post: entry,
+			title: `动态：${entry.id}`,
+			link: url(`/dynamic/${entry.id}/`),
+			published: entry.data.published,
+			updated: entry.data.published,
+			description: dynamicExcerpt(entry.body ?? ""),
+		};
+		if (!includeContent) {
+			entries.push({ ...base, content: "", isPasswordProtected: false });
+			continue;
+		}
+		const { Content } = await render(entry);
+		const rawContent = await container.renderToString(Content);
+		const cleanedContent = stripInvalidXmlChars(rawContent);
+		entries.push({
+			...base,
+			content: collapseFeedWhitespace(
+				sanitizeHtml(cleanedContent, {
+					allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
+				}),
+			),
+			isPasswordProtected: false,
+		});
+	}
+	return entries;
+}
+
+/**
  * 构建 Atom 1.0（RFC 4287）feed 字符串。
  */
 export function buildAtomFeed(opts: {
@@ -174,7 +234,9 @@ export function buildAtomFeed(opts: {
 	const entryXml = entries
 		.map((e) => {
 			const entryUrl = toAbsoluteUrl(site, e.link);
-			const entryAuthor = e.post.data.author?.trim() || authorName;
+			const entryAuthor =
+				("author" in e.post.data && e.post.data.author?.trim()) ||
+				authorName;
 			const contentXml = includeContent
 				? `\n      <content type="html">${cdataWrapped(e.content)}</content>`
 				: "";
