@@ -486,6 +486,32 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 					</a>
 				</section>
 
+				<section class="analytics-panel analytics-sources card-base" aria-labelledby="analytics-modes-title" data-mode-preference>
+					<header class="analytics-sources__header">
+						<h2 id="analytics-modes-title">形态偏好 <span>/ MODE / PREFERENCE</span></h2>
+						<span class="analytics-sources__range" data-mode-range>近 30 天</span>
+					</header>
+					<div class="analytics-sources__body">
+						<div class="analytics-sources__donut" data-mode-donut role="img" aria-label="形态偏好分布，读取中">
+							<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"></svg>
+							<div class="analytics-sources__donut-label">
+								<strong data-mode-total>—</strong>
+								<span>本周期浏览</span>
+							</div>
+						</div>
+						<ol class="analytics-sources__list" data-mode-list aria-label="形态偏好排行">
+							{Array.from({ length: 5 }, () => (
+								<li class="analytics-sources__item analytics-sources__item--loading"><span></span><i></i><b>—</b></li>
+							))}
+						</ol>
+					</div>
+					<a class="analytics-sources__link" href={publicShareUrl} target="_blank" rel="noopener noreferrer" aria-label="在 Umami 中查看详细数据">
+						<span>查看详细数据</span>
+						<Icon is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" />
+					</a>
+				</section>
+
+
 				<section
 					class="analytics-comments analytics-comments--sidebar analytics-panel card-base"
 					aria-labelledby="analytics-comments-title"
@@ -1115,6 +1141,15 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 			{ key: "social", label: "社交媒体", color: "#ef7f9e" },
 			{ key: "other", label: "其他", color: "#aa83f3" },
 		];
+		const modePreferenceCategories = [
+					{ key: "full", label: "华彩", color: "#6d9ff4" },
+					{ key: "pure", label: "素简", color: "#9aa7b8" },
+					{ key: "harmony", label: "谐彩", color: "#aa83f3" },
+					{ key: "brick", label: "顽彩", color: "#f4845f" },
+					{ key: "astral", label: "璨夜", color: "#6366f1" },
+					{ key: "paper", label: "纸舟", color: "#d9a441" },
+					{ key: "mingxin", label: "明信", color: "#49c9a1" },
+				];
 		const getTrafficSourceCategory = (value) => {
 			const text = String(value || "").trim().toLowerCase();
 			if (!text || /direct|none|no referrer|直接访问|直接|无来源/u.test(text)) return "direct";
@@ -1310,6 +1345,101 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 			list.replaceChildren(fragment);
 			animateTrafficSources(card, total);
 		};
+
+				const animateModeDonut = (card) => {
+			const svgEl = card.querySelector("[data-mode-donut] svg");
+			if (!svgEl) return;
+			if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+				svgEl.style.setProperty("--source-donut-progress", "360deg");
+				return;
+			}
+			const clock = getAnimationClock();
+			const startedAt = clock.start();
+			const tick = (timestamp) => {
+				const progress = Math.min(1, (timestamp - startedAt) / clock.duration);
+				svgEl.style.setProperty("--source-donut-progress", `${(easeCountProgress(progress) * 360).toFixed(2)}deg`);
+				if (progress < 1) requestAnimationFrame(tick);
+			};
+			requestAnimationFrame(tick);
+		};
+
+const renderModePreference = (root, rows, range = 30) => {
+					const card = root.querySelector("[data-mode-preference]");
+					const list = card?.querySelector("[data-mode-list]");
+					const svg = card?.querySelector("[data-mode-donut] svg");
+					const donut = card?.querySelector("[data-mode-donut]");
+					const totalElement = card?.querySelector("[data-mode-total]");
+					const rangeElement = card?.querySelector("[data-mode-range]");
+					if (!card || !list || !svg || !totalElement) return;
+
+					if (rangeElement) rangeElement.textContent = `近 ${range} 天`;
+					const values = new Map(modePreferenceCategories.map((category) => [category.key, 0]));
+					rows.forEach((row) => {
+						const name = String(row?.x || "").trim().toLowerCase();
+						if (!name.startsWith("mode-")) return;
+						const key = name.slice(5);
+						const value = Math.max(0, Number(row?.y) || 0);
+						if (value > 0 && values.has(key)) values.set(key, (values.get(key) || 0) + value);
+					});
+					const normalized = modePreferenceCategories
+						.map((category) => ({ ...category, value: values.get(category.key) || 0 }))
+						.filter((category) => category.value > 0)
+						.sort((a, b) => b.value - a.value);
+					const total = normalized.reduce((sum, category) => sum + category.value, 0);
+					const namespace = "http://www.w3.org/2000/svg";
+					svg.replaceChildren();
+					donut.classList.toggle("is-empty", !total);
+
+					if (!total) {
+						totalElement.textContent = "—";
+						donut.setAttribute("aria-label", `形态偏好分布，近 ${range} 天暂无数据`);
+						const empty = document.createElement("li");
+						empty.className = "analytics-sources__empty";
+						empty.textContent = "数据积累中，之后再来看看";
+						list.replaceChildren(empty);
+						return;
+					}
+
+					totalElement.textContent = formatNumber(total);
+					donut.setAttribute("aria-label", `形态偏好分布，近 ${range} 天共 ${formatNumber(total)} 次浏览`);
+					let angle = 0;
+					const segments = [];
+					normalized.forEach((category) => {
+						const start = angle;
+						angle += (category.value / total) * 360;
+						const segment = document.createElementNS(namespace, "path");
+						segment.classList.add("analytics-sources__donut-segment");
+						segment.style.fill = category.color;
+						segment.setAttribute("d", describeSourceDonutSlice(start, angle));
+						svg.append(segment);
+						segments.push(segment);
+					});
+
+					const fragment = document.createDocumentFragment();
+					normalized.forEach((category, index) => {
+						const item = document.createElement("li");
+						item.className = "analytics-sources__item";
+						const percent = Math.round((category.value / total) * 100);
+						item.setAttribute("aria-label", `${category.label} ${percent}%`);
+						const swatch = document.createElement("span");
+						swatch.className = "analytics-sources__swatch";
+						swatch.style.backgroundColor = category.color;
+						swatch.setAttribute("aria-hidden", "true");
+						const label = document.createElement("span");
+						label.textContent = category.label;
+						const percentage = document.createElement("b");
+						percentage.textContent = `${percent}%`;
+						item.append(swatch, label, percentage);
+						const highlight = (on) => segments.forEach((segment, segmentIndex) => {
+							segment.style.opacity = on && segmentIndex !== index ? "0.35" : "";
+						});
+						item.addEventListener("pointerenter", () => highlight(true));
+						item.addEventListener("pointerleave", () => highlight(false));
+						fragment.append(item);
+					});
+					list.replaceChildren(fragment);
+					animateModeDonut(card);
+				};
 
 		const renderRanking = (root, rows) => {
 			const list = root.querySelector("[data-ranking-list]");
@@ -3050,6 +3180,7 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 				setStatus(root, "offline", "未配置");
 				root.querySelector("[data-analytics-last-update]").textContent = "尚未配置公开分享数据";
 				renderTrafficSources(root, [], range);
+				renderModePreference(root, [], range);
 				cleanups.push(setupVisitorActivity(root, apiBase, shareId));
 				cleanups.push(setupRecentComments(root));
 				return;
@@ -3080,6 +3211,7 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 							ranking: Promise.resolve(cached.paths),
 						};
 						if (cached.sources !== undefined) requests.sources = Promise.resolve(cached.sources);
+						if (cached.modes !== undefined) requests.modes = Promise.resolve(cached.modes);
 					} else {
 						const share = await fetchShare(apiBase, shareId, controller.signal);
 						const headers = {
@@ -3097,6 +3229,7 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 							traffic: fetchJson(buildUrl("pageviews", { unit: "day", timezone: timeZone }), { headers, signal: controller.signal }),
 							ranking: fetchJson(buildUrl("metrics", { type: "path", limit: 20 }), { headers, signal: controller.signal }),
 							sources: fetchJson(buildUrl("metrics", { type: "channel", limit: 500 }), { headers, signal: controller.signal }),
+							modes: fetchJson(buildUrl("metrics", { type: "event", limit: 500 }), { headers, signal: controller.signal }),
 						};
 					}
 					if (!requests.sources) {
@@ -3111,6 +3244,19 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 						url.searchParams.set("type", "channel");
 						url.searchParams.set("limit", "500");
 						requests.sources = fetchJson(url, { headers, signal: controller.signal });
+					}
+					if (!requests.modes) {
+						const share = await fetchShare(apiBase, shareId, controller.signal);
+						const headers = {
+							"x-umami-share-token": share.token,
+							"x-umami-share-context": "1",
+						};
+						const url = new URL(`${apiBase}/api/websites/${share.websiteId}/metrics`);
+						url.searchParams.set("startAt", String(startAt));
+						url.searchParams.set("endAt", String(endAt));
+						url.searchParams.set("type", "event");
+						url.searchParams.set("limit", "500");
+						requests.modes = fetchJson(url, { headers, signal: controller.signal });
 					}
 
 					const sections = [
@@ -3136,6 +3282,12 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 							request: requests.sources,
 							render: (payload) => renderTrafficSources(root, readRows(payload), range),
 							fallback: () => renderTrafficSources(root, [], range),
+						},
+						{
+							key: "modes",
+							request: requests.modes,
+							render: (payload) => renderModePreference(root, readRows(payload), range),
+							fallback: () => renderModePreference(root, [], range),
 						},
 					];
 					const successful = new Set();
@@ -3185,12 +3337,14 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 							pageviews: await requests.traffic,
 							paths: await requests.ranking,
 							sources: await requests.sources,
+							modes: await requests.modes,
 						});
 					}
 					if (successful.size === 0 && failed.size > 0) {
 						setStatus(root, "offline", "暂不可用");
 						root.querySelector("[data-analytics-last-update]").textContent = "公开接口暂时没有响应 · 可稍后重试";
 						renderTrafficSources(root, [], range);
+						renderModePreference(root, [], range);
 					}
 				} catch (error) {
 					if (error?.name !== "AbortError") {
@@ -3198,6 +3352,7 @@ const walineDefaultAvatar = commentConfig.waline?.defaultAvatar ?? "";
 						root.querySelector("[data-analytics-last-update]").textContent = "公开接口暂时没有响应 · 可稍后重试";
 						showUnavailableSections(root, "公开数据接口响应较慢，请稍后刷新重试。");
 						renderTrafficSources(root, [], range);
+						renderModePreference(root, [], range);
 					}
 				} finally {
 					refreshInFlight = false;

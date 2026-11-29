@@ -86,3 +86,41 @@ const replaysBlockSelector = replays?.blockSelector?.trim();
 		</script>
 	)
 }
+
+<script is:inline data-swup-ignore-script>
+	;(() => {
+		const VALID_MODES = ['full', 'pure', 'harmony', 'brick', 'astral', 'paper', 'mingxin']
+		let lastKey = ''
+		const currentMode = () => {
+			const applied = document.documentElement.dataset.siteMode
+			if (applied && VALID_MODES.includes(applied)) return applied
+			try {
+				const stored = localStorage.getItem('siteMode')
+				if (stored && VALID_MODES.includes(stored)) return stored
+			} catch {}
+			return 'full'
+		}
+		const reportMode = () => {
+			const mode = currentMode()
+			const key = `${window.location.pathname}|${mode}`
+			if (key === lastKey) return
+			let attempts = 0
+			const send = () => {
+				if (window.umami && typeof window.umami.track === 'function') {
+					window.umami.track(`mode-${mode}`)
+					lastKey = key
+				} else if (attempts < 20) {
+					attempts += 1
+					window.setTimeout(send, 300)
+				}
+			}
+			send()
+		}
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', reportMode, { once: true })
+		} else {
+			reportMode()
+		}
+		document.addEventListener('swup:page:view', reportMode)
+	})()
+</script>
