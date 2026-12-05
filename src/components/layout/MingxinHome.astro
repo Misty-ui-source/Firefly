@@ -1280,15 +1280,24 @@ const umamiShare = analyticsConfig.umamiAnalytics;
 		</div>
 		<div class="mingxin-footer__rule" aria-hidden="true"></div>
 		<div class="mingxin-footer__bottom">
-			<p class="mingxin-footer__credit">
-				© {new Date().getFullYear()} {siteConfig.title}
-			</p>
-			<div class="mingxin-footer__meta">
-				<p class="mingxin-footer__meta-row">
-					小屋已运行 <span data-mx-uptime data-start={runtimeStart.getTime()}>{runtimeText}</span>
+			<div class="mingxin-footer__legal">
+				<p class="mingxin-footer__credit">
+					© {new Date().getFullYear()} {siteConfig.title}
 				</p>
-				<p class="mingxin-footer__meta-row">构建时间 {footerBuildTime}</p>
-				<p class="mingxin-footer__meta-row">
+				<p class="mingxin-footer__beian">
+					<a
+						href="https://beian.miit.gov.cn/"
+						target="_blank"
+						rel="noopener"
+					>
+						<img
+							src="/icp-miit.png"
+							alt="工信部ICP备案"
+							class="mingxin-footer__icp-icon"
+							loading="lazy"
+						/>苏ICP备2026097852号
+					</a>
+					<span aria-hidden="true">/</span>
 					<a
 						href="https://icp.gov.moe/?keyword=20260282"
 						target="_blank"
@@ -1302,6 +1311,12 @@ const umamiShare = analyticsConfig.umamiAnalytics;
 						/>萌ICP备20260282号
 					</a>
 				</p>
+			</div>
+			<div class="mingxin-footer__meta">
+				<p class="mingxin-footer__meta-row">
+					小屋已运行 <span data-mx-uptime data-start={runtimeStart.getTime()}>{runtimeText}</span>
+				</p>
+				<p class="mingxin-footer__meta-row">构建时间 {footerBuildTime}</p>
 				<p class="mingxin-footer__meta-row">Astro · Firefly · 明信</p>
 			</div>
 		</div>
@@ -1865,6 +1880,18 @@ const umamiShare = analyticsConfig.umamiAnalytics;
 	.mingxin-footer__meta-row {
 		margin: 0;
 	}
+	/* 备案行照 mmz 原版页脚：挂在 © 行下面，两个号一行、斜杠分隔 */
+	.mingxin-footer__legal {
+		display: grid;
+		gap: 0.25rem;
+	}
+	.mingxin-footer__beian {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+	}
 	.mingxin-footer__meta {
 		display: grid;
 		gap: 0.25rem;
@@ -1913,7 +1940,8 @@ const umamiShare = analyticsConfig.umamiAnalytics;
 		vertical-align: -0.22em;
 		margin-right: 0.3em;
 	}
-	.mingxin-footer__meta a {
+	.mingxin-footer__meta a,
+	.mingxin-footer__beian a {
 		color: inherit;
 		text-decoration: none;
 	}
