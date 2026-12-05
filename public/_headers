@@ -7,3 +7,24 @@
   Cache-Control: no-cache
 /admin/*
   Cache-Control: no-cache
+
+# 全站共享缓存（2026-12-05，配合 EdgeOne 边缘缓存）：浏览器仍每次校验（max-age=0），
+# 但允许 EO 等共享缓存在边缘存 300 秒，页面不再每次跨境回源。
+# /admin/* 的 no-cache 更具体、优先生效，不受这条影响。
+/*
+  Cache-Control: public, max-age=0, s-maxage=300
+
+# 主站图片缓存：2026-11-24 实测头像 max-age=0、每次都要回源校验。
+# 头像地址固定、换头像只换内容，不加 immutable，只给 1 天。
+/avatar.png
+  Cache-Control: public, max-age=86400
+/avatar.avif
+  Cache-Control: public, max-age=86400
+# public 下的图片/字体文件名不带 hash，内容可能原地替换，同样只给 1 天、不加 immutable
+/assets/images/*
+  Cache-Control: public, max-age=86400
+/assets/fonts/*
+  Cache-Control: public, max-age=86400
+# Astro 构建产物带内容 hash，文件名即版本，可长期缓存
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
