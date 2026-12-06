@@ -9,7 +9,7 @@ tags:
   - 折腾
   - 教程
 category: 手机号攻略
-draft: false
+draft: true
 ---
 # eSIM.gg 小白卡 + EasyEUICC 写卡与收短信排查全记录(成功下岸版)
 
