@@ -21,7 +21,6 @@ This static blog is based on [Firefly](https://github.com/CuteLeaf/Firefly).
 - GitHub：https://github.com/Misty-ui-source
 - 邮箱：xz011@qq.com
 - Linux.do：https://linux.do/u/halo9
-- Telegram：https://t.me/zhzhk27
 - Discord：[halo022391](https://discord.com/users/1550493367920627732)
 
 ## 讲讲三个名字的来历
@@ -93,14 +92,9 @@ This static blog is based on [Firefly](https://github.com/CuteLeaf/Firefly).
 
 只是以后回过头来的时候，还能看看以前（现在？）的自己。
 
-## 网站性质
-
-本网站是一个静态网站，这意味着：
-
-- 我们不会在服务器端存储您的个人信息
-- 我们不会主动收集或存储您的个人信息
-- 网站内容是预先生成的，不会动态处理用户数据
 ## 内容声明
+
+本站是纯静态网站，页面都是预先生成的，不收集也不存储访客的个人信息。
 
 **所有文章均为原创**，采用以下共享规则：
 

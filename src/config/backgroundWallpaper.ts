@@ -208,11 +208,6 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 					icon: "fa7-brands:discord",
 					url: "https://discord.com/users/1550493367920627732",
 				},
-				{
-					name: "Telegram",
-					icon: "fa7-brands:telegram",
-					url: "https://t.me/zhzhk27",
-				},
 			],
 		},
 		// 壁纸轮播配置，横幅壁纸和全屏壁纸共享，仅在配置多张图片时生效
