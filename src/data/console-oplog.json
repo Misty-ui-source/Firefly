@@ -1104,5 +1104,12 @@
     "action": "新建",
     "target": "src/content/dynamic/2026-11-28.md",
     "detail": ""
+  },
+  {
+    "ts": "2026-12-06T04:54:25.968Z",
+    "type": "简介",
+    "action": "更新",
+    "target": "简介卡片",
+    "detail": ""
   }
 ]
