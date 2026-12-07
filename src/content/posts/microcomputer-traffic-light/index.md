@@ -7,7 +7,7 @@ image: ./cover.webp
 tags:
   - 实验报告
   - 微机实验
-  - 8255
+  - "8255"
 category: 实验报告
 series: 实验报告
 seriesOrder: 18
