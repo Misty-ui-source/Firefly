@@ -3,6 +3,9 @@ import type { APIRoute } from "astro";
 export const prerender = true;
 
 const robotsTxt = `
+User-agent: blogradar
+Disallow: /
+
 User-agent: *
 Disallow: /_astro/
 Disallow: /archive/?tag=
