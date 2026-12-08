@@ -297,6 +297,8 @@ routes.images = async (arg) => {
   let wpBrick = brickMatch ? brickMatch[1] : '/assets/images/brick/meadow-dogs.jpg';
   let stickers = splitBraceObjects((extractConfigValue(stickerText0, 'stickers') || { raw: '[]' }).raw)
     .map((o) => ({ src: getStrField(o, 'src'), x: getNumField(o, 'x'), y: getNumField(o, 'y'), size: getNumField(o, 'size') }));
+  const stickerEnableMatch = stickerText0.match(/^\s*enable:\s*(true|false)/m);
+  let stickerEnable = stickerEnableMatch ? stickerEnableMatch[1] === 'true' : true;
   const albums = [];
   {
     const re = /\{\s*id:\s*"((?:[^"\\]|\\.)*)"[\s\S]*?name:\s*"((?:[^"\\]|\\.)*)"/g;
@@ -367,13 +369,18 @@ routes.images = async (arg) => {
     await saveWithLog(BG_CONFIG, text, data.sha, '更新顽彩壁纸 [管理台]', { type: '配置', action: '更新', target: '顽彩壁纸' });
     toast('顽彩壁纸已保存（构建后生效）');
   }
+  /* 贴纸总开关：只替换 stickerConfig 顶层 enable 一行，其余内容原样保留 */
+  function applyStickerEnable(text) {
+    if (!/^\s*enable:\s*(true|false)/m.test(text)) throw new Error('stickerConfig.ts 里找不到 enable');
+    return text.replace(/^(\s*)enable:\s*(true|false)/m, `$1enable: ${stickerEnable ? 'true' : 'false'}`);
+  }
   function buildStickerText(baseText) {
     const found = extractConfigValue(baseText, 'stickers');
     if (!found) throw new Error('stickerConfig.ts 里找不到 stickers');
     const lines = stickers.map((s) => `${found.indent}\t{ src: "${escConfigStr(s.src)}", x: ${s.x}, y: ${s.y}, size: ${s.size} },`);
-    return baseText.slice(0, found.start)
+    return applyStickerEnable(baseText.slice(0, found.start)
       + found.indent + 'stickers: [\n' + lines.join('\n') + '\n' + found.indent + ']'
-      + baseText.slice(found.end);
+      + baseText.slice(found.end));
   }
   async function saveStickers(msg) {
     if (typeof opQueueEnqueue !== 'function') return saveStickersNow(msg);
@@ -388,6 +395,19 @@ routes.images = async (arg) => {
     const next = buildStickerText(data.text);
     await saveWithLog(STICKER_CONFIG, next, data.sha, msg || '更新首页贴纸 [管理台]', { type: '贴纸', action: '更新', target: '首页贴纸' });
     toast('贴纸配置已保存（构建后生效）');
+  }
+  async function saveStickerEnable() {
+    if (typeof opQueueEnqueue !== 'function') return saveStickerEnableNow();
+    const base = await cfgBaseForQueue(STICKER_CONFIG);
+    const next = applyStickerEnable(base.text);
+    opQueueEnqueue({ targetFile: STICKER_CONFIG, label: stickerEnable ? '启用首页贴纸' : '停用首页贴纸', payload: next, baseSha: base.baseSha, op: { type: '贴纸', action: stickerEnable ? '启用' : '停用', target: '首页贴纸总开关' } });
+    toast('贴纸开关已加入待执行队列（顶栏「📥 待执行」执行后生效）');
+  }
+  async function saveStickerEnableNow() {
+    const data = await ghGetFile(STICKER_CONFIG);
+    const next = applyStickerEnable(data.text);
+    await saveWithLog(STICKER_CONFIG, next, data.sha, `${stickerEnable ? '启用' : '停用'}首页贴纸 [管理台]`, { type: '贴纸', action: stickerEnable ? '启用' : '停用', target: '首页贴纸总开关' });
+    toast(`首页贴纸已${stickerEnable ? '启用' : '停用'}（构建后生效）`);
   }
 
   function wallpaperCell(url, list, idx, rerender) {
@@ -615,6 +635,10 @@ routes.images = async (arg) => {
     <div class="card">
       <h2>✨ 首页贴纸 <span class="sub">${STICKER_CONFIG}</span></h2>
       <p class="hint">首页可拖拽的小贴纸。换图直接覆盖原文件；改位置/尺寸后点"保存位置"；新增贴纸会上传到 src/assets/images/stickers/ 并追加配置。配置改动先进待执行队列，急用点下方「⚡ 立即提交」。</p>
+      <div class="switch-row">
+        <label class="switch"><input type="checkbox" id="sticker-enable"${stickerEnable ? ' checked' : ''}><span class="slider"></span></label>
+        <span>启用首页贴纸 <span class="hint">总开关：关掉后首页不再显示贴纸（贴纸图和位置配置都保留，随时能再打开）。切换跟贴纸配置一样先进待执行队列，顶栏执行后生效。</span></span>
+      </div>
       <div class="toolbar"><button class="btn btn-small" id="sticker-now">⚡ 立即提交贴纸配置（不走队列）</button></div>
       <div class="img-grid" id="sticker-grid"></div>
       <div class="toolbar">
@@ -939,6 +963,12 @@ routes.images = async (arg) => {
   if (wpModeNowBtn) wpModeNowBtn.onclick = async () => { try { await saveModeWallpapersNow(); renderModeWallpapers(); } catch (e) { toast(e.message, true); } };
   const stickerNowBtn = $('#sticker-now');
   if (stickerNowBtn) stickerNowBtn.onclick = async () => { try { await saveStickersNow(); renderStickers(); } catch (e) { toast(e.message, true); } };
+  const stickerEnableSw = $('#sticker-enable');
+  if (stickerEnableSw) stickerEnableSw.onchange = async () => {
+    stickerEnable = stickerEnableSw.checked;
+    try { await saveStickerEnable(); }
+    catch (e) { stickerEnable = !stickerEnable; stickerEnableSw.checked = stickerEnable; toast(e.message, true); }
+  };
   const qHint = $('#img-queue-hint');
   if (qHint && typeof opQueueLoad === 'function') {
     const qn = opQueueLoad().length;
