@@ -5,7 +5,7 @@ import type { StickerConfig } from "../types/stickerConfig";
 // x / y：初始位置（百分比，相对于首页横幅区域）；size：显示尺寸（px）
 export const stickerConfig: StickerConfig = {
 	// 总开关
-	enable: true,
+	enable: false,
 	// 移动端是否显示（默认隐藏，避免遮挡）
 	hideOnMobile: true,
 	// 贴纸列表

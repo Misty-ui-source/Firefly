@@ -1118,5 +1118,12 @@
     "action": "更新",
     "target": "主题默认值（外观/壁纸/特效/横幅联系方式）",
     "detail": ""
+  },
+  {
+    "ts": "2026-12-08T07:48:36.114Z",
+    "type": "队列",
+    "action": "执行",
+    "target": "src/config/stickerConfig.ts",
+    "detail": "停用首页贴纸"
   }
 ]
