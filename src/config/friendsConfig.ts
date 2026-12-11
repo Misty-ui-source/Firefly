@@ -23,16 +23,6 @@ export const friendsPageConfig: FriendsPageConfig = {
 // 友链配置
 export const friendsConfig: FriendLink[] = [
 	{
-		title: "行不由径",
-		imgurl: "https://img.jxihub.cn/upload/1796314311710-c9cmp2.webp",
-		desc: "世有通途，亦有曲径（记录AI工具、独立开发与自托管的实测经验，分享技术与赚钱方法）",
-		siteurl: "https://blog.jxihub.cn",
-		tags: ["Blog"],
-		weight: 26,
-		enabled: true,
-		rss: "https://blog.jxihub.cn/rss.xml",
-	},
-	{
 		title: "番茄主理人",
 		imgurl: "https://q1.qlogo.cn/g?b=qq&nk=20447289&s=640",
 		desc: "躬身入局，心为主理，行有尺度，自持本心。",
@@ -291,6 +281,16 @@ export const friendsConfig: FriendLink[] = [
 		weight: 0,
 		enabled: true,
 		rss: "https://blog.zuiges.com/atom.xml",
+	},
+	{
+		title: "行不由径",
+		imgurl: "https://img.jxihub.cn/upload/1796314311710-c9cmp2.webp",
+		desc: "世有通途，亦有曲径（记录AI工具、独立开发与自托管的实测经验，分享技术与赚钱方法）",
+		siteurl: "https://blog.jxihub.cn",
+		tags: ["Blog"],
+		weight: -1,
+		enabled: true,
+		rss: "https://blog.jxihub.cn/rss.xml",
 	},
 ];
 

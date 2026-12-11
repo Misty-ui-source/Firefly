@@ -69,9 +69,9 @@ const norm = (u) => u.trim().replace(/\/+$/, '').toLowerCase();
 const existing = [...src.matchAll(/siteurl:\s*"([^"]+)"/g)].map((m) => norm(m[1]));
 if (existing.includes(norm(siteurl))) notApplied('这个站点已经在友链里了');
 const weights = [...src.matchAll(/weight:\s*(-?\d+)/g)].map((m) => parseInt(m[1], 10));
-const weight = (weights.length ? Math.max(...weights) : 0) + 1;
+const weight = (weights.length ? Math.min(...weights) : 0) - 1;
 
-/* ---------- 拼新条目并插入数组开头 ---------- */
+/* ---------- 拼新条目并追加到数组末尾（按申请顺序排） ---------- */
 const q = (s) => `"${String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const entry = [
   '\t{',
@@ -85,7 +85,9 @@ const entry = [
   `\t\trss: ${q(rss)},`,
   '\t},',
 ].join('\n');
-const next = src.slice(0, openIdx + 1) + '\n' + entry + src.slice(openIdx + 1);
+const closeIdx = src.indexOf('\n];', openIdx);
+if (closeIdx < 0) { console.error('找不到友链数组结尾'); process.exit(1); }
+const next = src.slice(0, closeIdx + 1) + entry + '\n' + src.slice(closeIdx + 1);
 writeFileSync(CONFIG, next);
 
 out('applied', 'true');
