@@ -11,6 +11,16 @@ export const timelineConfig: TimelineConfig = {
 	title: "时间线",
 	items: [
 		{
+			date: '2026.12.11',
+			type: '里程碑',
+			featured: true,
+			title: '备案号码拿全了',
+			subtitle: '从买机子到拿号，整整一个月',
+			description: '从双十一买机子算起折腾了整整一个月，ICP 和公安备案两个号都下来了，页脚现在三个号排排坐。站没搬家，还是跑在 Cloudflare Pages，入口切了 EdgeOne，杭州那台小鸡就当锚点养着。',
+			details: ['11 月 11 日：99 块拿下杭州 ECS，2 核 2G，当备案锚点', '11 月 25 日：阿里云备案表单填完，站名定「氢的学习笔记」，卡在域名没转进来', '11 月 27 日：域名解锁，从 Namecheap 转入阿里云，当晚提交备案', '12 月 4 日：ICP 通过，苏ICP备2026097852号', '12 月 5 日：主站入口切 EdgeOne，国内加速接上', '12 月 11 日：公安备案通过，苏公网安备32011502014656号，挂上页脚'],
+			tags: ['备案', 'EdgeOne', '阿里云']
+		},
+		{
 			date: '2026.11.11',
 			type: '里程碑',
 			featured: true,

@@ -102,7 +102,7 @@ This static blog is based on [Firefly](https://github.com/CuteLeaf/Firefly).
 - **禁止**: 商业用途
 ## 技术支持
 
-本站由 [腾讯云 EdgeOne](https://cloud.tencent.com/product/teo) 提供 CDN 与 HTTPS 支持，部署在 Cloudflare Pages
+本站由 [EdgeOne](https://cloud.tencent.com/product/teo) 提供 CDN 与 HTTPS 支持，部署在 Cloudflare Pages
 
 建立本站的初衷是希望能与自己以及在看的你分享、记录一些实用的技术和日常生活中的趣闻轶事，如果有帮助到你，那我也会非常开心。
 也欢迎各位访客提出建议与批评。
