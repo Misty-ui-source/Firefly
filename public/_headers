@@ -1,31 +1,41 @@
+# 全站共享缓存（2026-12-05 上线 300 秒；2026-12-06 改 18 小时）：浏览器仍每次校验（max-age=0），
+# 但允许 EO 等共享缓存在边缘存 18 小时。300 秒时访客稀疏、边缘老是冷的，ITDOG 快测第一枪
+# 大概率回源；改 18 小时后主要节点能保持热缓存，推新批次后清一次 EO 缓存即可。
+# 注意（2026-12-11 核实 Cloudflare 官方文档）：_headers 多条规则同时命中时是叠加、不是
+# 更具体者优先，同名头会用逗号拼成一条。所以下面的专属规则必须排在这条之后，并先用
+# 「! Cache-Control」摘掉这条加的值，再写自己的，否则 max-age=0 会跟专属值拼在一起。
+/*
+  Cache-Control: public, max-age=0, s-maxage=64800
+
 # 控制台是管理工具，代码文件不许被浏览器长缓存：
 # 线上默认 Cache-Control 是 max-age=14400（4 小时），新版 app.js 推上去后旧设备 4 小时内都不回源，
 # 2026-10-24 手机端背景上线时就被这个坑挡住。no-cache = 可以存，但每次用前必须回源校验（ETag 304 很便宜）。
 /admin
+  ! Cache-Control
   Cache-Control: no-cache
 /admin/
+  ! Cache-Control
   Cache-Control: no-cache
 /admin/*
+  ! Cache-Control
   Cache-Control: no-cache
-
-# 全站共享缓存（2026-12-05 上线 300 秒；2026-12-06 改 18 小时）：浏览器仍每次校验（max-age=0），
-# 但允许 EO 等共享缓存在边缘存 18 小时。300 秒时访客稀疏、边缘老是冷的，ITDOG 快测第一枪
-# 大概率回源；改 18 小时后主要节点能保持热缓存，推新批次后清一次 EO 缓存即可。
-# /admin/* 的 no-cache 更具体、优先生效，不受这条影响。
-/*
-  Cache-Control: public, max-age=0, s-maxage=64800
 
 # 主站图片缓存：2026-11-24 实测头像 max-age=0、每次都要回源校验。
 # 头像地址固定、换头像只换内容，不加 immutable，只给 1 天。
 /avatar.png
+  ! Cache-Control
   Cache-Control: public, max-age=86400
 /avatar.avif
+  ! Cache-Control
   Cache-Control: public, max-age=86400
 # public 下的图片/字体文件名不带 hash，内容可能原地替换，同样只给 1 天、不加 immutable
 /assets/images/*
+  ! Cache-Control
   Cache-Control: public, max-age=86400
 /assets/fonts/*
+  ! Cache-Control
   Cache-Control: public, max-age=86400
 # Astro 构建产物带内容 hash，文件名即版本，可长期缓存
 /_astro/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
