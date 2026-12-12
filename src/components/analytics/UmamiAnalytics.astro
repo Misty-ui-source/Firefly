@@ -89,6 +89,50 @@ const replaysBlockSelector = replays?.blockSelector?.trim();
 
 <script is:inline data-swup-ignore-script>
 	;(() => {
+		// 访客省份/城市上报（2026-12-12）：Umami 自带 IP 库对国内省份命中率
+		// 很低（实测一天 38 个国内访客只标出 4 个省份），改用 /api/visitor
+		// 已算好的地区（EO-Connecting-IP 现查 ip-api）发自定义事件，
+		// 在 Umami 事件维度看 visitor-geo 的 region/city 分布。
+		// 每会话只报一次，避免刷事件量；失败静默，不影响阅读。
+		try {
+			if (sessionStorage.getItem('visitor-geo-reported')) return
+		} catch {}
+		const report = () => {
+			fetch('/api/visitor')
+				.then((r) => r.json())
+				.then((v) => {
+					if (!v || !v.country) return
+					let attempts = 0
+					const send = () => {
+						if (window.umami && typeof window.umami.track === 'function') {
+							window.umami.track('visitor-geo', {
+								country: v.country || '',
+								region: v.region || '',
+								regionCode: v.regionCode || '',
+								city: v.city || '',
+							})
+							try {
+								sessionStorage.setItem('visitor-geo-reported', '1')
+							} catch {}
+						} else if (attempts < 20) {
+							attempts += 1
+							window.setTimeout(send, 300)
+						}
+					}
+					send()
+				})
+				.catch(() => {})
+		}
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', report, { once: true })
+		} else {
+			report()
+		}
+	})()
+</script>
+
+<script is:inline data-swup-ignore-script>
+	;(() => {
 		const VALID_MODES = ['full', 'pure', 'harmony', 'brick', 'astral', 'paper', 'mingxin']
 		let lastKey = ''
 		const currentMode = () => {
