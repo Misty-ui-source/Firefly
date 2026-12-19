@@ -5136,6 +5136,25 @@ function friendToTs(f, weight) {
   const imgLine = f.image ? `\n\t\timage: ${q(f.image)},` : '';
   return `\t{\n\t\ttitle: ${q(f.title)},\n\t\timgurl: ${q(f.imgurl)},\n\t\tdesc: ${q(f.desc)},\n\t\tsiteurl: ${q(f.siteurl)},${imgLine}\n\t\ttags: [${(f.tags || []).map(q).join(', ')}],\n\t\tweight: ${weight},\n\t\tenabled: ${f.enabled ? 'true' : 'false'},${rssLine}\n\t},`;
 }
+
+/* 其他站点（非友链）：与友链同文件不同数组 otherSitesConfig，控制台分开读写、互不串 */
+function otherSitesExtract(src) {
+  const kw = 'export const otherSitesConfig';
+  const ks = src.indexOf(kw);
+  if (ks < 0) return null;
+  const eq = src.indexOf('=', ks);
+  const as = src.indexOf('[', eq);
+  let depth = 0, i = as;
+  for (; i < src.length; i++) {
+    if (src[i] === '[') depth++;
+    else if (src[i] === ']') { depth--; if (!depth) break; }
+  }
+  return { head: src.slice(0, as + 1), body: src.slice(as + 1, i), tail: src.slice(i) };
+}
+function otherSiteToTs(f) {
+  const q = (s) => `"${String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  return `\t{\n\t\ttitle: ${q(f.title)},\n\t\timgurl: ${q(f.imgurl)},\n\t\tdesc: ${q(f.desc)},\n\t\tsiteurl: ${q(f.siteurl)},\n\t},`;
+}
 routes.friends = async () => {
   /* 灵感屋友链不存 rss，RSS 巡查页签对它没用，只留管理页签 */
   const isIdea = typeof SITE_ID !== 'undefined' && SITE_ID === 'idea';
@@ -5214,7 +5233,7 @@ async function friendsRss(body, getList) {
 }
 async function friendsMgr(body, invalidateCache) {
   body.innerHTML = '<div class="card"><p class="hint">正在读取仓库…</p></div>';
-  let sha = null, head = '', tail = '', list = [], randomize = false;
+  let sha = null, head = '', tail = '', list = [], otherList = null, randomize = false;
   try {
     const data = await ghGetFile(FRIENDS_PATH);
     sha = data.sha;
@@ -5222,6 +5241,8 @@ async function friendsMgr(body, invalidateCache) {
     head = parts.head; tail = parts.tail;
     list = friendsParseBody(parts.body);
     list.sort((a, b) => b.weight - a.weight);
+    const otherParts = otherSitesExtract(data.text);
+    otherList = otherParts ? friendsParseBody(otherParts.body) : null;
     randomize = /randomizeSort\s*:\s*true/.test(data.text);
   } catch (e) { body.innerHTML = `<div class="card">加载失败：${esc(e.message)}</div>`; return; }
 
@@ -5404,8 +5425,79 @@ async function friendsMgr(body, invalidateCache) {
     </div>
     <p class="hint">↑↓ 调整顺序（保存后按此顺序展示）；停用=前台隐藏但保留；🔀 随机排序开启后每次构建随机展示，↑↓ 顺序暂时不生效。</p>
     <div id="friend-new"></div>
-    <div id="friend-list"></div>`;
+    <div id="friend-list"></div>
+    <div id="other-sites-box"></div>`;
+
+  function otherFormHtml(f) {
+    const inp = (k, label, v, ph) => `<div class="field"><label>${label}</label><input type="text" data-k="${k}" value="${esc(v || '')}" placeholder="${ph || ''}"></div>`;
+    return `<div class="card"><div class="grid2">
+      ${inp('title', '名称 *', f.title)}
+      ${inp('siteurl', '链接 *', f.siteurl, 'https://')}
+      ${inp('imgurl', '图标 URL', f.imgurl)}
+      ${inp('desc', '描述', f.desc)}
+    </div>
+    <div class="toolbar"><span class="spacer"></span>
+      <button class="btn btn-small btn-ghost" data-a="ocancel">取消</button>
+      <button class="btn btn-small" data-a="ook">确定</button>
+    </div></div>`;
+  }
+  function renderOther() {
+    const box = $('#other-sites-box');
+    if (!box) return;
+    if (!otherList) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="toolbar" style="margin-top:24px">
+        <b>其他站点</b><span class="hint">非友链的工具/资源站，新增追加到末尾，与友链数据分开</span>
+        <span class="spacer"></span><span class="hint">共 ${otherList.length} 个</span>
+        <button class="btn btn-small" id="btn-oadd">＋ 添加其他站点</button>
+      </div>
+      <div id="other-new"></div>
+      <div id="other-list">${otherList.map((f, i) => `
+        <div class="list-item friend-row" data-oi="${i}">
+          <img class="friend-avatar" src="${esc(f.imgurl)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          <span class="title">${esc(f.title || '(无标题)')}</span>
+          <span class="meta">${esc(f.siteurl)}</span>
+          <button class="btn btn-small" data-a="oup" title="上移">↑</button>
+          <button class="btn btn-small" data-a="odown" title="下移">↓</button>
+          <button class="btn btn-small" data-a="oedit">编辑</button>
+          <button class="btn btn-small btn-danger" data-a="odel">删除</button>
+        </div>
+        <div class="friend-form hidden" data-oform="${i}"></div>`).join('')}</div>`;
+    const collect = (formEl) => {
+      const f = {};
+      formEl.querySelectorAll('[data-k]').forEach((el) => { f[el.dataset.k] = el.value.trim(); });
+      return f;
+    };
+    box.querySelector('#btn-oadd').onclick = () => {
+      const nb = box.querySelector('#other-new');
+      if (nb.innerHTML) { nb.innerHTML = ''; return; }
+      nb.innerHTML = otherFormHtml({ title: '', siteurl: '', imgurl: '', desc: '' });
+      nb.querySelector('[data-a=ocancel]').onclick = () => { nb.innerHTML = ''; };
+      nb.querySelector('[data-a=ook]').onclick = () => {
+        const f = collect(nb);
+        if (!f.title || !f.siteurl) { toast('名称和链接必填', true); return; }
+        otherList.push(f); markDirty(); renderOther(); toast('已添加到其他站点末尾（记得点保存）');
+      };
+    };
+    box.querySelectorAll('[data-oi]').forEach((row) => {
+      const i = +row.dataset.oi;
+      row.querySelector('[data-a=oup]').onclick = () => { if (i > 0) { [otherList[i - 1], otherList[i]] = [otherList[i], otherList[i - 1]]; markDirty(); renderOther(); } };
+      row.querySelector('[data-a=odown]').onclick = () => { if (i < otherList.length - 1) { [otherList[i + 1], otherList[i]] = [otherList[i], otherList[i + 1]]; markDirty(); renderOther(); } };
+      row.querySelector('[data-a=odel]').onclick = () => { if (confirm(`删除其他站点「${otherList[i].title}」？`)) { otherList.splice(i, 1); markDirty(); renderOther(); } };
+      row.querySelector('[data-a=oedit]').onclick = () => {
+        const fe = box.querySelector(`[data-oform="${i}"]`);
+        fe.innerHTML = otherFormHtml(otherList[i]);
+        fe.classList.remove('hidden');
+        fe.querySelector('[data-a=ocancel]').onclick = () => { fe.classList.add('hidden'); fe.innerHTML = ''; };
+        fe.querySelector('[data-a=ook]').onclick = () => {
+          const f = collect(fe);
+          if (!f.title || !f.siteurl) { toast('名称和链接必填', true); return; }
+          otherList[i] = f; markDirty(); renderOther(); toast('已更新（记得点保存）');
+        };
+      };
+    });
+  }
   render();
+  renderOther();
   const chkRandom = $('#chk-random');
   chkRandom.checked = randomize;
   $('#pill-random').classList.toggle('on', randomize);
@@ -5446,7 +5538,12 @@ async function friendsMgr(body, invalidateCache) {
       if (/randomizeSort\s*:\s*(true|false)/.test(outHead)) {
         outHead = outHead.replace(/randomizeSort\s*:\s*(true|false)/, `randomizeSort: ${randomize}`);
       }
-      const text = outHead + '\n' + body + '\n' + tail;
+      let outTail = tail;
+      if (otherList) {
+        const op = otherSitesExtract(outTail);
+        if (op) outTail = op.head + '\n' + otherList.map(otherSiteToTs).join('\n') + '\n' + op.tail;
+      }
+      const text = outHead + '\n' + body + '\n' + outTail;
       const r = await saveWithLog(FRIENDS_PATH, text, sha, '更新友链 [管理台]', { type: '友链', action: '更新', target: '友链配置' });
       sha = r.content.sha;
       dirty.v = false;
