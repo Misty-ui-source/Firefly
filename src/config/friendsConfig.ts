@@ -1,4 +1,4 @@
-import type { FriendLink, FriendsPageConfig } from "../types/friendsConfig";
+import type { FriendLink, FriendsPageConfig, OtherSite } from "../types/friendsConfig";
 
 // 可以在src/content/spec/friends.md中编写友链页面下方的自定义内容
 
@@ -304,3 +304,13 @@ export const getEnabledFriends = (): FriendLink[] => {
 
 	return friends.sort((a, b) => b.weight - a.weight);
 };
+
+// 其他站点：不是友链，放在友链页下方单独展示；以后加工具站往这里加即可
+export const otherSitesConfig: OtherSite[] = [
+	{
+		title: "试卷知识库",
+		imgurl: "https://www.hehewo.com/assets/favicon.svg",
+		desc: "高考真题逐题解析，答案默认折叠、卷首有答案速览",
+		siteurl: "https://www.hehewo.com/",
+	},
+];

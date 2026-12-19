@@ -7,6 +7,7 @@ import {
 	commentConfig,
 	friendsPageConfig,
 	getEnabledFriends,
+	otherSitesConfig,
 	siteConfig,
 } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
@@ -172,6 +173,46 @@ const description =
         <Icon name="material-symbols:search-off-rounded" class="text-4xl mb-3" />
         <div class="text-sm">{i18n(I18nKey.searchNoResults)}</div>
       </div>
+
+      {/* 其他站点：非友链的工具/资源站推荐，不参与友链搜索过滤 */}
+      {otherSitesConfig.length > 0 && (
+        <section class="other-sites mt-8 border-t border-dashed border-(--line-divider) pt-6">
+          <h3 class="text-lg font-bold text-neutral-900 dark:text-neutral-100">其他站点</h3>
+          <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">不是友链，就是觉得值得一看的站点。</p>
+          <div class="friends-grid my-4">
+            {otherSitesConfig.map((item) => (
+              <a
+                href={item.siteurl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="other-site-card group flex items-center gap-3 p-2.5 rounded-xl border border-dashed border-(--line-divider) hover:border-(--primary) hover:bg-(--card-bg) transition-all duration-300 hover:shadow-lg relative overflow-hidden"
+              >
+                <Icon
+                  name="material-symbols:arrow-outward-rounded"
+                  class="absolute top-3 right-3 text-(--primary) text-lg opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
+                />
+                <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-white dark:bg-zinc-800 border border-black/5 dark:border-white/5 group-hover:scale-105 transition-transform duration-300">
+                  <img
+                    src={item.imgurl}
+                    alt={item.title}
+                    class="w-full h-full object-contain p-2"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='/assets/images/default-avatars/rantaro.webp'"
+                  />
+                </div>
+                <div class="grow min-w-0 flex flex-col justify-center gap-0.5">
+                  <div class="font-bold text-base text-neutral-900 dark:text-neutral-100 group-hover:text-(--primary) transition-colors truncate pr-4">
+                    {item.title}
+                  </div>
+                  <div class="text-sm text-neutral-500 dark:text-neutral-400 line-clamp-2" title={item.desc}>
+                    {item.desc}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   </div>
 

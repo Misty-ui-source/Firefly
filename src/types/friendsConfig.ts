@@ -17,3 +17,11 @@ export type FriendsPageConfig = {
 	showComment?: boolean; // 是否显示评论区，默认 true
 	randomizeSort?: boolean; // 是否打乱排序，如果为 true，将忽略 weight，随机排序
 };
+
+// 其他站点（非友链）：工具/资源类站点的推荐区，不参与友链排序、巡检与朋友圈聚合
+export type OtherSite = {
+	title: string;
+	imgurl: string;
+	desc: string;
+	siteurl: string;
+};

@@ -71,7 +71,7 @@ export { resumeConfig } from "./resumeConfig"; // 简历生成器页面配置
 export { bubblesConfig, clickConfig, fireflyConfig, heartsConfig, leavesConfig, meteorConfig, notesConfig, rainConfig, sakuraConfig, snowConfig, starfieldConfig } from "./effectsConfig"; // 动画特效配置（樱花等）
 export { expressiveCodeConfig } from "./expressiveCodeConfig"; // 代码高亮配置
 export { fontConfig, fontsList } from "./fontConfig"; // 字体配置
-export { friendsPageConfig, getEnabledFriends } from "./friendsConfig"; // 友链配置
+export { friendsPageConfig, getEnabledFriends, otherSitesConfig } from "./friendsConfig"; // 友链配置
 export { galleryConfig } from "./galleryConfig"; // 相册配置
 export { licenseConfig } from "./licenseConfig"; // 许可证配置
 // 组件配置
