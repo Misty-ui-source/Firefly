@@ -1125,5 +1125,12 @@
     "action": "执行",
     "target": "src/config/stickerConfig.ts",
     "detail": "停用首页贴纸"
+  },
+  {
+    "ts": "2026-12-24T08:59:31.143Z",
+    "type": "友链",
+    "action": "更新",
+    "target": "友链配置",
+    "detail": ""
   }
 ]
