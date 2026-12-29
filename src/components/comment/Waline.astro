@@ -104,6 +104,13 @@ const config = {
         const m = (img.getAttribute('src') || '').match(/libravatar\.org\/avatar\/([0-9a-f]{32})/i);
         if (!m) return;
         const hash = m[1].toLowerCase();
+        // 没填邮箱的匿名访客哈希是空字符串的 MD5，探针 ?d=404 对它也回 200
+        // （identicon），会被误判成有头像；这类直接换默认头像，不走探针也不看缓存
+        if (hash === 'd41d8cd98f00b204e9800998ecf8427e') {
+          img.dataset.wlDefav = '1';
+          img.src = defAvatar;
+          return;
+        }
         const hit = cache[hash];
         if (hit && Date.now() - hit.t < TTL) {
           if (!hit.has) { img.dataset.wlDefav = '1'; img.src = defAvatar; }

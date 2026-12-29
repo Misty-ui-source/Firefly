@@ -105,6 +105,12 @@ async function applyDefaultAvatars(list: WalineComment[]): Promise<WalineComment
 			const m = (c.avatar || "").match(/libravatar\.org\/avatar\/([0-9a-f]{32})/i);
 			if (!m) return;
 			const hash = m[1].toLowerCase();
+			// 没填邮箱的匿名访客哈希是空字符串的 MD5，?d=404 探针也回 200，
+			// 会被误判成有头像；这类直接换默认头像，不走探针也不看旧缓存
+			if (hash === "d41d8cd98f00b204e9800998ecf8427e") {
+				out[i] = { ...c, avatar: defaultAvatar };
+				return;
+			}
 			const hit = cache[hash];
 			let has: boolean;
 			if (hit && Date.now() - hit.t < 7 * 864e5) {

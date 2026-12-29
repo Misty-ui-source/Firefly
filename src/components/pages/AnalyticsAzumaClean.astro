@@ -2046,6 +2046,12 @@ const renderModePreference = (root, rows, range = 30) => {
 			const match = (url || "").match(/libravatar\.org\/avatar\/([0-9a-f]{32})/i);
 			if (!match) return;
 			const hash = match[1].toLowerCase();
+			// 没填邮箱的匿名访客哈希是空字符串的 MD5，?d=404 探针也回 200，
+			// 会被误判成有头像；这类直接换默认头像，不走探针也不看旧缓存
+			if (hash === "d41d8cd98f00b204e9800998ecf8427e") {
+				image.src = defaultAvatar;
+				return;
+			}
 			let cache = {};
 			try {
 				cache = JSON.parse(localStorage.getItem(defavCacheKey) || "{}");
