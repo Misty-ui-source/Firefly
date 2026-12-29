@@ -292,6 +292,16 @@ export const friendsConfig: FriendLink[] = [
 		enabled: true,
 		rss: "https://blog.jxihub.cn/rss.xml",
 	},
+	{
+		title: "春日花园SpringGarden Blog",
+		imgurl: "https://www.ty2c.com/upload/0d208a2c7bfc90d6f936ef7f4a62374a_720-MSdw.jpg",
+		desc: "记录生活与技术，桃花源 TYC，遇见每一个快乐的你",
+		siteurl: "https://www.ty2c.com",
+		tags: ["Blog"],
+		weight: 0,
+		enabled: true,
+		rss: "https://www.ty2c.com/rss.xml",
+	},
 ];
 
 // 获取启用的友链并进行排序
