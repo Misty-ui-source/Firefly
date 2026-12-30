@@ -1,7 +1,8 @@
 {
- "updatedAtBj": "2026-12-29 08:42",
+ "updatedAtBj": "2026-12-30 08:42",
  "brdcDates": [
-  "2026-12-28"
+  "2026-12-29"
  ],
- "source": "IGS BRDC（BKG 镜像）"
+ "source": "IGS BRDC（BKG 镜像）",
+ "almanacGpsWeek": 2451
 }
